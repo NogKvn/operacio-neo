@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sala de perfilació</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE mission dossier, tense but clear
+   IDEA a field agency case file opened on a desk
+   PICTURE the clue board: ten candidate cards you rank and select
+   COLOUR deep navy ground, pale paper cards, teal windows, gold accent, red for the blocked window
+   TYPE Archivo 800 for titles, Archivo for text
+   LAYOUT header dossier strip, window row, clue board, sticky action bar; one column on phones */
+:root{
+ --navy:#0b1a2b;--navy2:#13283f;--paper:#f3efe6;--ink:#17202b;--mut:#5d6b7a;
+ --teal:#79cfd0;--gold:#e8b84b;--red:#e2503c;--line:#cfc7b8;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--navy);color:var(--paper);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding:16px max(4vw,14px) 120px}
+h1,h2,h3{margin:0;line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(26px,5.5vw,40px);font-weight:800}
+h2{font-size:clamp(19px,3vw,24px);font-weight:800;margin-bottom:8px}
+p{margin:.45em 0}
+.sub{color:var(--teal);font-weight:600;font-size:14px;letter-spacing:.04em}
+.dossier{border:1px solid #2c4256;background:var(--navy2);border-radius:12px;padding:16px;margin:14px 0 18px}
+.dossier dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9em),1fr));gap:12px;margin:12px 0 0}
+.dossier dt{font-size:12px;color:#8aa0b4;letter-spacing:.05em;margin-bottom:2px}
+.dossier dd{margin:0;font-weight:600}
+.windows{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.win{flex:1 1 7em;border:2px solid var(--teal);border-radius:10px;padding:10px 12px;background:rgba(121,207,208,.10)}
+.win b{display:block;font-size:17px}
+.win span{font-size:12px;color:#9fb6c7}
+.win.dead{border-color:var(--red);background:rgba(226,80,60,.14);border-style:dashed}
+.win.dead b{text-decoration:line-through;color:#f0a79a}
+.win.dead span{color:var(--red);font-weight:600}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,21em),1fr));gap:12px;margin-top:14px}
+.clue{background:var(--paper);color:var(--ink);border-radius:12px;padding:14px;border:3px solid transparent;text-align:left;font:inherit;cursor:pointer;display:block;width:100%;min-height:44px}
+.clue:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.clue[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 4px rgba(232,184,75,.25)}
+.clue.blocked{opacity:.5;cursor:not-allowed;border-color:var(--red)}
+.clue.blocked .gene{text-decoration:line-through}
+.ctop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.gene{font-weight:800;font-size:18px}
+.hla{font-size:12px;font-weight:600;background:var(--navy);color:var(--teal);padding:3px 8px;border-radius:99px;white-space:nowrap}
+.mutinfo{color:var(--mut);font-size:13px;margin:2px 0 10px}
+.scores{display:grid;gap:5px}
+.srow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.4em;gap:8px;align-items:center;font-size:12px}
+.bar{height:9px;background:#ded7c8;border-radius:3px}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--navy2)}
+.srow:nth-child(2) .bar i{background:#2e7d74}
+.srow:nth-child(3) .bar i{background:#8a6d1f}
+.srow span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.flag{margin-top:9px;font-size:12px;font-weight:700;color:var(--red)}
+.bar-fixed{position:fixed;left:0;right:0;bottom:0;background:rgba(11,26,43,.96);border-top:1px solid #2c4256;padding:12px max(4vw,14px);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.count{font-weight:600}
+.count b{color:var(--gold);font-size:19px}
+button.go{font:inherit;font-weight:700;font-size:16px;min-height:48px;padding:10px 22px;border:0;border-radius:10px;background:var(--gold);color:#2a1f05;cursor:pointer}
+button.go[disabled]{background:#415468;color:#92a5b6;cursor:not-allowed}
+button.ghost{background:transparent;color:var(--paper);border:1px solid #42596e}
+.alert{border-left:5px solid var(--red);background:rgba(226,80,60,.13);padding:14px;border-radius:0 10px 10px 0;margin:16px 0}
+.alert h2{color:#ffb4a5}
+.poster{background:var(--paper);color:var(--ink);border-radius:12px;padding:18px;margin-top:14px}
+.poster h3{font-size:22px;margin-bottom:10px}
+.poster ol{margin:0;padding-left:22px}
+.poster li{margin-bottom:5px}
+.verdict{font-size:clamp(22px,4vw,30px);font-weight:800;color:var(--gold);margin:6px 0 4px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--mut);font-weight:600}
+td.r{font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.picked td{background:rgba(232,184,75,.22);font-weight:600}
+tr.lost td{color:#a33;text-decoration:line-through}
+.note{font-size:12.5px;color:#90a5b8;margin-top:22px;border-top:1px solid #23394d;padding-top:12px}
+.hidden{display:none}
+@media(max-width:420px){.srow{grid-template-columns:6.2em minmax(0,1fr) 2.2em}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="s-intro">
+  <p class="sub">OPERACIÓ NEO · FASE 2</p>
+  <h1>La sala de perfilació</h1>
+  <div class="dossier">
+    <h2>Expedient del cas</h2>
+    <p>El teu equip ha tornat de l'escena amb una llista de senyals del sospitós. Ara n'has de triar <b>quatre</b> per imprimir al cartell de cerca.</p>
+    <dl>
+      <dt>CAS</dt><dd id="d-cas">BLCA-07</dd>
+      <dt>TEIXIT</dt><dd>Bufeta urinària</dd>
+      <dt>SENYALS A L'EXPEDIENT</dt><dd>Càrrega alta</dd>
+      <dt>PISTES CANDIDATES</dt><dd>12</dd>
+    </dl>
+    <p style="margin-top:14px"><b>Les finestres del sospitós.</b> Una pista només serveix si la cèl·lula la pot ensenyar a fora. Aquest sospitós té tres finestres obertes:</p>
+    <div class="windows" id="wins"></div>
+  </div>
+  <p>Tres perfiladors puntuen cada pista i no es posen d'acord: un mira si la pista encaixa a la finestra, un altre si l'agent de camp la reconeixerà, i el tercer si el sospitós la mostra sovint. Decidir és feina teva.</p>
+  <p style="margin-top:18px"><button class="go" id="start">Obre el tauler de pistes</button></p>
+</section>
+
+<section id="s-board" class="hidden">
+  <p class="sub">TAULER DE PISTES</p>
+  <h1>Tria quatre pistes</h1>
+  <div class="windows" id="wins2"></div>
+  <div id="alert-box"></div>
+  <div class="board" id="board"></div>
+</section>
+
+<section id="s-result" class="hidden">
+  <p class="sub">RESULTAT DE LA MISSIÓ</p>
+  <h1>El teu cartell de cerca</h1>
+  <div class="poster" id="poster"></div>
+  <div class="dossier">
+    <h2>Què deia la pipeline real</h2>
+    <p>Aquesta és la prioritat que va donar el flux de treball bioinformàtic sobre la cohort pública TCGA-BLCA, amb les mateixes pistes.</p>
+    <div style="overflow-x:auto"><table id="key"></table></div>
+  </div>
+  <p><button class="go ghost" id="again">Torna a començar</button></p>
+</section>
+
+<div class="bar-fixed hidden" id="bar">
+  <span class="count">Pistes seleccionades: <b id="n">0</b> de 4</span>
+  <button class="go" id="send" disabled>Envia al taller</button>
+</div>
+
+<p class="note" id="foot">Operació Neo · Fase 2. Els gens i les mutacions són candidats reals obtinguts d'un flux de treball bioinformàtic sobre TCGA-BLCA, una cohort pública de càncer de bufeta. Les puntuacions dels tres perfiladors són valors il·lustratius preparats per a l'activitat, no sortides directes de les eines. Aquesta pàgina no recull cap dada.</p>
+
+</div>
+
+<script>
+{
+const CLUES=[
+ {g:"PPL",   m:"H326Y",  h:"A1", b:94, i:88, e:71, r:1},
+ {g:"KLF5",  m:"E128K",  h:"A1", b:91, i:86, e:64, r:2},
+ {g:"TP53",  m:"R158H",  h:"A3", b:88, i:84, e:90, r:3},
+ {g:"TP53",  m:"A161T",  h:"A3", b:93, i:81, e:88, r:4},
+ {g:"PTPRK", m:"A407V",  h:"A1", b:82, i:79, e:55, r:5},
+ {g:"RHOB",  m:"P75T",   h:"A1", b:69, i:80, e:83, r:6},
+ {g:"BLZF1", m:"R342T",  h:"A2", b:85, i:77, e:48, r:7},
+ {g:"PTEN",  m:"N372D",  h:"A1", b:90, i:83, e:42, r:8},
+ {g:"SPTAN1",m:"M2395I", h:"A2", b:76, i:82, e:59, r:9},
+ {g:"FAT1",  m:"E2294K", h:"A3", b:87, i:61, e:67, r:10},
+ {g:"ITPR3", m:"Q466H",  h:"A3", b:79, i:74, e:61, r:11},
+ {g:"DDX21", m:"L675V",  h:"A3", b:83, i:66, e:52, r:12}
+];
+const WINDOWS=[
+ {id:"A1",label:"HLA-A*01:01"},
+ {id:"A2",label:"HLA-A*02:01"},
+ {id:"A3",label:"HLA-A*03:01"}
+];
+const LOST="A1";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+let picked=new Set();
+let lohDone=false;
+
+function winHTML(dead){
+ return WINDOWS.map(w=>{
+  const d=dead&&w.id===LOST;
+  return '<div class="win'+(d?' dead':'')+'"><b>'+esc(w.label)+'</b><span>'+(d?'finestra tapiada':'oberta')+'</span></div>';
+ }).join('');
+}
+function srow(label,val){
+ return '<div class="srow"><span>'+esc(label)+'</span><div class="bar"><i style="width:'+val+'%"></i></div><span>'+val+'</span></div>';
+}
+function drawBoard(){
+ $('wins2').innerHTML=winHTML(lohDone);
+ $('board').innerHTML=CLUES.map((c,idx)=>{
+  const blocked=lohDone&&c.h===LOST;
+  const on=picked.has(idx)&&!blocked;
+  return '<button type="button" class="clue'+(blocked?' blocked':'')+'" id="c-'+idx+'" data-i="'+idx+'" aria-pressed="'+on+'"'+(blocked?' disabled':'')+'>'+
+   '<div class="ctop"><span class="gene">'+esc(c.g)+' '+esc(c.m)+'</span><span class="hla">'+esc(c.h)+'</span></div>'+
+   '<div class="mutinfo">mutació missens · pèptid de 9 aminoàcids</div>'+
+   '<div class="scores">'+srow('Unió',c.b)+srow('Immunogenicitat',c.i)+srow('Expressió',c.e)+'</div>'+
+   (blocked?'<div class="flag">Finestra tapiada. Aquesta pista no es pot fer servir.</div>':'')+
+   '</button>';
+ }).join('');
+ $('n').textContent=picked.size;
+ $('send').disabled=picked.size!==4;
+ $('send').textContent=lohDone?'Imprimeix el cartell':'Envia al taller';
+}
+$('board').addEventListener('click',ev=>{
+ const b=ev.target.closest('button[data-i]');
+ if(!b||b.disabled)return;
+ const i=+b.dataset.i;
+ if(picked.has(i))picked.delete(i);
+ else if(picked.size<4)picked.add(i);
+ drawBoard();
+});
+$('start').addEventListener('click',()=>{
+ $('s-intro').classList.add('hidden');
+ $('s-board').classList.remove('hidden');
+ $('bar').classList.remove('hidden');
+ drawBoard();
+ window.scrollTo(0,0);
+});
+$('send').addEventListener('click',()=>{
+ if(picked.size!==4)return;
+ if(!lohDone){
+  lohDone=true;
+  const removed=[...picked].filter(i=>CLUES[i].h===LOST);
+  removed.forEach(i=>picked.delete(i));
+  $('alert-box').innerHTML='<div class="alert"><h2>Alerta de l\'agència</h2>'+
+   '<p>El sospitós ha perdut una de les seves finestres: el tumor ha eliminat l\'al·lel <b>HLA-A*01:01</b>. '+
+   'Les cèl·lules ja no poden ensenyar a fora cap pista que necessiti aquesta finestra, per bona que sigui.</p>'+
+   (removed.length===0
+     ? '<p><b>Per sort, cap de les teves pistes no depenia d\'aquesta finestra.</b> Pots confirmar el cartell.</p></div>'
+     : '<p><b>'+(removed.length===1?'Una de les teves pistes queda':removed.length+' de les teves pistes queden')+' fora de joc.</b> '+
+       'Completa el cartell amb les que encara serveixen.</p></div>');
+  drawBoard();
+  $('alert-box').scrollIntoView({behavior:'smooth',block:'center'});
+  return;
+ }
+ showResult();
+});
+function showResult(){
+ const chosen=[...picked].map(i=>CLUES[i]).sort((a,b)=>a.r-b.r);
+ const usable=CLUES.filter(c=>c.h!==LOST).sort((a,b)=>a.r-b.r);
+ const best=usable.slice(0,4).map(c=>c.r);
+ const hits=chosen.filter(c=>best.includes(c.r)).length;
+ const msg=['Cap coincidència amb la llista de la pipeline. El cartell no serveix de gaire.',
+            'Una coincidència. El cartell identificaria el sospitós només en part.',
+            'Dues coincidències. Un cartell raonable.',
+            'Tres coincidències. Molt bon criteri de perfilació.',
+            'Quatre de quatre. El cartell coincideix amb la prioritat de la pipeline.'][hits];
+ $('poster').innerHTML='<h3>ES BUSCA</h3><p>Cas <b>BLCA-07</b>. Quatre senyals per reconèixer el sospitós:</p>'+
+  '<ol>'+chosen.map(c=>'<li><b>'+esc(c.g)+' '+esc(c.m)+'</b> · es mostra per '+esc(c.h)+'</li>').join('')+'</ol>'+
+  '<p class="verdict">'+hits+' de 4</p><p>'+esc(msg)+'</p>';
+ $('key').innerHTML='<thead><tr><th>Prioritat</th><th>Pista</th><th>Finestra</th><th>Estat</th></tr></thead><tbody>'+
+  CLUES.slice().sort((a,b)=>a.r-b.r).map(c=>{
+   const lost=c.h===LOST;
+   const mine=chosen.includes(c);
+   return '<tr class="'+(lost?'lost':(mine?'picked':''))+'"><td class="r">'+c.r+'</td><td>'+esc(c.g)+' '+esc(c.m)+'</td><td>'+esc(c.h)+'</td><td>'+
+    (lost?'fora de joc':(mine?'al teu cartell':'descartada'))+'</td></tr>';
+  }).join('')+'</tbody>';
+ $('s-board').classList.add('hidden');
+ $('bar').classList.add('hidden');
+ $('s-result').classList.remove('hidden');
+ window.scrollTo(0,0);
+}
+$('again').addEventListener('click',()=>{
+ picked=new Set(); lohDone=false;
+ $('alert-box').innerHTML='';
+ $('s-result').classList.add('hidden');
+ $('s-intro').classList.remove('hidden');
+ window.scrollTo(0,0);
+});
+$('wins').innerHTML=winHTML(false);
+}
+</script>
+</body>
+</html>
